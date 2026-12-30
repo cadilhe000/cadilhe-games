@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Minecraft 2D</title>
+<style>
+html,body{margin:0;height:100%;overflow:hidden;font-family:sans-serif;background:#87ceeb;-webkit-user-select:none;user-select:none}
+canvas{position:fixed;inset:0;width:100vw;height:100dvh;display:block;touch-action:none}
+#health{position:fixed;top:8px;left:10px;z-index:3;color:#fff;font-weight:bold;text-shadow:1px 1px 0 #000}
+#healthNum{font-size:15px;margin-bottom:2px}
+#healthBar{width:170px;height:16px;background:rgba(0,0,0,.55);border:2px solid #fff;border-radius:8px;overflow:hidden}
+#healthFill{height:100%;width:100%;background:#e53935}
+#mode{position:fixed;top:52px;left:10px;z-index:3;background:rgba(0,0,0,.55);color:#fff;padding:8px 14px;border-radius:8px;font-size:18px;font-weight:bold}
+#clock{position:fixed;top:100px;left:10px;z-index:3;background:rgba(0,0,0,.4);color:#fff;padding:4px 10px;border-radius:8px;font-size:14px}
+.btn{position:fixed;bottom:14px;width:58px;height:58px;border-radius:50%;z-index:2;background:rgba(0,0,0,.35);color:#fff;font-size:24px;border:2px solid #fff;display:flex;align-items:center;justify-content:center;touch-action:none}
+#left{left:14px}#right{left:86px}
+#jump{right:86px}#pick{right:14px}#place{right:14px;bottom:86px}
+#pauseBtn{position:fixed;top:10px;right:10px;z-index:3;width:48px;height:48px;border-radius:50%;background:rgba(0,0,0,.45);color:#fff;border:2px solid #fff;display:flex;align-items:center;justify-content:center}
+#hotbar{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:3;display:flex;gap:4px;background:rgba(0,0,0,.35);padding:4px;border-radius:8px}
+.slot{width:44px;height:44px;border:3px solid rgba(255,255,255,.45);border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:24px}
+.slot.sel{border-color:#fff;background:rgba(255,255,255,.35)}
+#paused{position:fixed;inset:0;z-index:10;display:none;background:rgba(80,80,80,.75);color:#fff;flex-direction:column;align-items:center;justify-content:center;gap:18px}
+#paused .title{font-size:40px;font-weight:bold;letter-spacing:3px}
+#modeBtn{font-size:20px;font-weight:bold;background:rgba(0,0,0,.45);border:2px solid #fff;color:#fff;padding:12px 22px;border-radius:10px}
+#hint{position:fixed;right:10px;top:66px;z-index:3;background:rgba(0,0,0,.4);color:#fff;padding:6px 10px;border-radius:8px;font-size:13px;line-height:1.6}
+body.pad .btn,body.pad #pauseBtn,body.pad #mode,body.pad #clock,body.pad #hint{display:none}
+</style></head><body>
+<canvas id="c"></canvas>
+<div id="health"><div id="healthNum">❤️ 100%</div><div id="healthBar"><div id="healthFill"></div></div></div>
+<div id="mode">❤️ Sobrevivência</div>
+<div id="clock">☀️ Dia</div>
+<div id="hint">A/D andar · Espaço pular<br>Mouse seleciona o bloco<br>Segurar mouse quebra<br>Botão direito coloca<br>1 a 7 troca o item da mão<br>M música liga/desliga<br>P pausa · C criativo</div>
+<div id="pauseBtn">⏸️</div>
+<div id="paused">
+ <div class="title">PAUSADO</div>
+ <div id="modeBtn">Modo: ❤️ Sobrevivência</div>
+ <div>Aperta P ou Options pra voltar</div>
+</div>
+<div id="hotbar"></div>
+<div class="btn" id="left">◀</div>
+<div class="btn" id="right">▶</div>
+<div class="btn" id="jump">⬆</div>
+<div class="btn" id="place">🧱</div>
+<div class="btn" id="pick">⛏️</div>
+<script>
+const cv=document.getElementById('c'),ctx=cv.getContext('2d');
+const modeEl=document.getElementById('mode'),clockEl=document.getElementById('clock');
+let W=innerWidth,H=innerHeight,tick=0,paused=false,creative=false,slotSel=0,dayT=0.08,prev=[];
+let musicOn=true,musicStep=0,nextNote=60,stepTimer=0;
+const B=[
+{name:'Grama',top:'#63c74d',side:'#8a5a2b',icon:'🟩'},
+{name:'Terra',top:'#8a5a2b',side:'#7d5127',icon:'🟫'},
+{name:'Pedra',top:'#9a9a9a',side:'#838383',icon:'⬜'},
+{name:'Madeira',top:'#c49a5c',side:'#a67c44',icon:'🪵'},
+{name:'Areia',top:'#f0df9e',side:'#e6d28a',icon:'🟨'},
+{name:'Planta',top:'#4c9a3f',side:'#3e7d2e',icon:'🍃'},
+{name:'Bedrock',top:'#3a3a3a',side:'#2b2b2b',icon:'⬛'}];
+const BEDROCK=6,MW=48,MH=24,world=new Map();
+const key=(x,y)=>x+','+y;
+const get=(x,y)=>world.has(key(x,y))?world.get(key(x,y)):-1;
+const set=(x,y,v)=>v<0?world.delete(key(x,y)):world.set(key(x,y),v);
+for(let x=0;x<MW;x++){
+ const h=14+Math.round(Math.sin(x*0.35)*1.5+Math.sin(x*0.13)*1.5);
+ for(let y=h;y<MH;y++)
+  set(x,y,y>=MH-2?BEDROCK:y===h?0:y<h+3?1:2);
+}
+function tree(x){
+ let
